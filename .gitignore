@@ -1,6 +1,7 @@
 # Sensible Daten – niemals committen
 data/
 .env*
+!.env.example
 exports/
 *.xlsx
 *.csv
