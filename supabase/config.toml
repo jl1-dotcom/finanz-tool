@@ -1,0 +1,10 @@
+# Lokale/Projekt-Konfiguration für Supabase (Auszug, sicherheitsrelevant)
+project_id = "finance-tool"
+
+[auth]
+enable_signup = false              # keine öffentliche Registrierung
+enable_anonymous_sign_ins = false
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
