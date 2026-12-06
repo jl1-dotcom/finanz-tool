@@ -94,3 +94,44 @@ describe("Eingabeformat", () => {
     expect(formatInput(-1250)).toBe("12,50");
   });
 });
+
+import { DEFAULT_SPAR, fundsWeightedTer, goalProgress, totalCagr, type Fund } from "./sparplan";
+import { project } from "./projection";
+describe("Sparplan", () => {
+  const f = (o: Partial<Fund>): Fund => ({ id: "x", wkn: "T", name: "t", type: "ETF", ter: 0.002, distributing: false, rate: 10000, dividendYield: 0, terInWeighting: true, ...o });
+  it("gewichtete TER inkl. Excel-Eigenheit", () => {
+    expect(fundsWeightedTer([f({ ter: 0.002 }), f({ ter: 0.004 })])).toBeCloseTo(0.003);
+    expect(fundsWeightedTer([f({ ter: 0.002 }), f({ ter: 0.004, terInWeighting: false })])).toBeCloseTo(0.001);
+  });
+  it("Regler wirken: höhere Rendite/Sparrate → höheres Endkapital; Ist bleibt unverändert", () => {
+    const actual = [{ year: 2025, deposit: 1000, performance: 100, total: 10000, dividends: 50, actual: true }];
+    const dep = DEFAULT_SPAR.monthlyDeposit * 12;
+    const base = project(actual, 2026, 2040, dep, DEFAULT_SPAR);
+    const better = project(actual, 2026, 2040, dep, { ...DEFAULT_SPAR, returnRate: 0.12 });
+    const more = project(actual, 2026, 2040, dep * 2, DEFAULT_SPAR);
+    expect(better.at(-1)!.total).toBeGreaterThan(base.at(-1)!.total);
+    expect(more.at(-1)!.total).toBeGreaterThan(base.at(-1)!.total);
+    expect(base[0]).toEqual(actual[0]);
+    expect(base.filter((r) => r.actual)).toHaveLength(1);
+  });
+  it("CAGR über Jahre und Ziel-Fortschritt", () => {
+    const rows = [{ year: 2020, total: 100 }, { year: 2022, total: 121 }].map((r) => ({ ...r, deposit: 0, performance: 0, dividends: 0, actual: true }));
+    expect(totalCagr(rows, 2020, 2022)).toBeCloseTo(0.1);
+    expect(totalCagr(rows, 2022, 2020)).toBeNull();
+    expect(goalProgress({ id: "g", name: "n", group: "", target: 1000, saved: 250 })).toBe(0.25);
+    expect(goalProgress({ id: "g", name: "n", group: "", target: 1000, saved: 5000 })).toBe(1);
+    expect(goalProgress({ id: "g", name: "n", group: "", target: 0, saved: 5 })).toBe(0);
+  });
+});
+
+import { csvAmount, csvText, entriesToCsv } from "./export";
+describe("Export", () => {
+  it("CSV: Beträge de-DE, Injektion entschärft, Anführungszeichen", () => {
+    expect(csvAmount(-1250)).toBe("-12,50");
+    expect(csvAmount(5)).toBe("0,05");
+    expect(csvText("=HYPERLINK(\"x\")")).toBe("\"'=HYPERLINK(\"\"x\"\")\"");
+    expect(csvText("a;b")).toBe("\"a;b\"");
+    const csv = entriesToCsv([b({ month: "2030-01", label: "-cmd", amount: -100, bookedOn: "2030-01-02" })]);
+    expect(csv.split("\r\n")[1]).toBe("2030-01;2030-01-02;Ausgabe;Sonstiges (inkl. Rücklagen);'-cmd;-1,00;");
+  });
+});

@@ -23,6 +23,8 @@ type Api = {
   saveSnapshot: (m: MonthKey) => void;
   setBudget: (b: BudgetLine[]) => void;
   setGiro: (id: string | null) => void;
+  patch: (p: Partial<AppState>) => void;
+  replaceAll: (s: AppState) => void;
   reset: () => void;
 };
 const Ctx = createContext<Api | null>(null);
@@ -33,7 +35,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(() => seedState());
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    try { const raw = localStorage.getItem(KEY); if (raw) setState(JSON.parse(raw) as AppState); } catch { /* ignorieren */ }
+    try { const raw = localStorage.getItem(KEY); if (raw) setState({ ...seedState(), ...(JSON.parse(raw) as Partial<AppState>) }); } catch { /* ignorieren */ }
     setReady(true);
   }, []);
   useEffect(() => { if (ready) localStorage.setItem(KEY, JSON.stringify(state)); }, [state, ready]);
@@ -65,6 +67,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     saveSnapshot: useCallback((m) => setState((s) => ({ ...s, snapshots: [...s.snapshots.filter((x) => x.month !== m), ...makeSnapshot(m, s.positions)] })), []),
     setBudget: useCallback((budget) => setState((s) => ({ ...s, budget })), []),
     setGiro: useCallback((giroPositionId) => setState((s) => ({ ...s, giroPositionId })), []),
+    patch: useCallback((p) => setState((s) => ({ ...s, ...p })), []),
+    replaceAll: useCallback((s) => setState(s), []),
     reset: useCallback(() => { localStorage.removeItem(KEY); setState(seedState()); }, []),
   };
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

@@ -1,5 +1,4 @@
 import type ExcelJS from "exceljs";
-import { existsSync, readFileSync } from "node:fs";
 import type { Bundle, Finding, Group, MonthCheck } from "./types";
 import { cents, formula, monthFromSheet, num, str } from "./xl";
 
@@ -15,7 +14,9 @@ const DEFAULT_MAPPING: Record<string, { groups: string[]; labelPatterns: string[
   "Private Versicherungen": { groups: [], labelPatterns: ["Versicherung"] },
 };
 
-export function parseOthers(wb: ExcelJS.Workbook, findings: Finding[]): (months: MonthCheck[]) => Rest {
+export type Mapping = Record<string, { groups: string[]; labelPatterns: string[] }>;
+
+export function parseOthers(wb: ExcelJS.Workbook, findings: Finding[], customMapping?: Mapping): (months: MonthCheck[]) => Rest {
   return (months) => {
     // ── Vermögen: Positionen & Verbindlichkeiten (Stand der Vermögensaufstellung)
     const va = wb.getWorksheet("Vermögensaufstellung");
@@ -102,8 +103,7 @@ export function parseOthers(wb: ExcelJS.Workbook, findings: Finding[]): (months:
     findings.push({ severity: "info", area: "Zukünftige Anschaffungen", message: "Spalten „Aktiendepot/Fonds-Depot“ (Excel-Datentypen, #VALUE!) nicht importiert" });
 
     // ── Haushaltsrechnung
-    let mapping = DEFAULT_MAPPING;
-    if (existsSync("data/mapping.json")) mapping = { ...DEFAULT_MAPPING, ...JSON.parse(readFileSync("data/mapping.json", "utf8")) };
+    const mapping: Mapping = { ...DEFAULT_MAPPING, ...(customMapping ?? {}) };
     const budgetLines: Rest["budgetLines"] = [];
     const cb = wb.getWorksheet("Cashflow-Budget");
     if (cb) {

@@ -17,7 +17,7 @@ pnpm e2e            # Playwright (nutzt den vorinstallierten Chromium, siehe pla
 
 ## Import aus Excel (lokal, wiederholbar)
 1. Excel nach `data/Financial_Masterdata.xlsx` legen (gitignored).
-2. `pnpm import` erzeugt `data/bundle.json` und `data/import-report.md`.
+2. `pnpm run import` erzeugt `data/bundle.json` und `data/import-report.md`.
 3. **Importbericht lesen:** je Monat Summe der Buchungen gegen `Daten_Cashflow`; Abweichungen, hart eingetragene Werte,
    Seitenrechnungen, Handkorrekturen und ignorierte Verknüpfungen stehen dort. Abweichungen werden als sichtbare Buchungen
    („Importabgleich“, „Rundungsausgleich“, „Umbuchung (aus Excel)“) geführt, nie still korrigiert.

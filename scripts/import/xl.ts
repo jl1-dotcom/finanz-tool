@@ -1,5 +1,4 @@
 import ExcelJS from "exceljs";
-import { createHash } from "node:crypto";
 import { evalExpression } from "../../src/core/expression";
 
 export type Cell = ExcelJS.Cell;
@@ -46,7 +45,16 @@ export const isSum = (c: Cell) => /^SUM\(/i.test(formula(c) ?? "");
 export const isArithmetic = (f: string | null) => !!f && /^[-+(\d.][-+*/()\d.\s]*$/.test(f) && /[-+*/]/.test(f.slice(1));
 
 export const cents = (euro: number) => { const x = euro * 100; return (x < 0 ? -1 : 1) * Math.round(Math.abs(x) + 1e-9); };
-export const sha = (s: string) => createHash("sha1").update(s).digest("hex").slice(0, 16);
+/** Stabiler 64-Bit-Hash (zwei FNV-1a-Läufe), browser- und node-tauglich; nur für Idempotenz-Schlüssel. */
+export function sha(s: string): string {
+  let h1 = 0x811c9dc5, h2 = 0x01000193 ^ 0xdeadbeef;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ c ^ (i & 0xff), 0x85ebca6b) >>> 0;
+  }
+  return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+}
 
 const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 export function monthFromSheet(name: string): string | null {

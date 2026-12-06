@@ -1,7 +1,7 @@
 // Läuft nur lokal: braucht data/Financial_Masterdata.xlsx und data/acceptance.json (beide gitignored).
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildBundle } from "../../scripts/import/run";
+import { buildBundle } from "../../scripts/import/file";
 import { reconcile } from "../../scripts/import/report";
 
 const have = existsSync("data/Financial_Masterdata.xlsx") && existsSync("data/acceptance.json");

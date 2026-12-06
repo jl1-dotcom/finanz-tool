@@ -2,6 +2,8 @@
 import type { BudgetLine } from "@/core/budget";
 import { shiftMonth } from "@/core/month";
 import type { Booking, Group, Recurring } from "@/core/types";
+import type { YearRow } from "@/core/projection";
+import { DEFAULT_SPAR, type Fund, type Goal, type SparSettings } from "@/core/sparplan";
 import type { Position, Snapshot } from "@/core/wealth";
 
 export type AppState = {
@@ -9,6 +11,7 @@ export type AppState = {
   entries: Booking[]; recurring: Recurring[];
   positions: Position[]; snapshots: Snapshot[]; budget: BudgetLine[];
   giroPositionId: string | null;
+  funds: Fund[]; savingsYears: YearRow[]; spar: SparSettings; goals: Goal[];
 };
 
 function rng(seed: number) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; }; }
@@ -71,5 +74,19 @@ export function seedState(): AppState {
     L("b8", "Versicherungen & Abos", "expense", 5200, [], ["Versicherung", "Streaming"]),
     L("b9", "Sonstiges", "expense", 15000, ["sonstiges"]),
   ];
-  return { opening: 800000, openingMonth: months[0]!, entries, recurring: RECURRING_SEED, positions, snapshots, budget, giroPositionId: "p1" };
+  const F = (id: string, wkn: string, name: string, type: string, ter: number, rate: number, dy: number, dist = false): Fund => ({ id, wkn, name, type, ter, distributing: dist, rate, dividendYield: dy, terInWeighting: true });
+  const funds: Fund[] = [
+    F("f1", "TEST01", "Welt-ETF (Beispiel)", "ETF", 0.0022, 50000, 0.013, true), F("f2", "TEST02", "Industrieländer-ETF (Beispiel)", "ETF", 0.002, 50000, 0),
+    F("f3", "TEST03", "Schwellenländer-ETF (Beispiel)", "ETF", 0.0018, 10000, 0), F("f4", "TEST04", "Dividenden-ETF (Beispiel)", "ETF", 0.0045, 15000, 0.037, true),
+  ];
+  const yr = (year: number, deposit: number, total: number, dividends: number): YearRow => ({ year, deposit, performance: 0, total, dividends, actual: true });
+  const savingsYears: YearRow[] = [yr(2021, 1100000, 1200000, 2500), yr(2022, 1900000, 2650000, 26000), yr(2023, 1400000, 4900000, 52000), yr(2024, 1450000, 7250000, 71000), yr(2025, 2900000, 11000000, 96000)]
+    .map((r, i, a) => ({ ...r, performance: r.total - r.deposit - (a[i - 1]?.total ?? 0) }));
+  const goals: Goal[] = [
+    { id: "g1", name: "Neue Uhr", group: "Diverses", target: 600000, saved: 150000 },
+    { id: "g2", name: "Weiterbildung", group: "Diverses", target: 2250000, saved: 400000, targetDate: "2028-09-01" },
+    { id: "g3", name: "Sofa", group: "Eigene Wohnung", target: 150000, saved: 150000 },
+    { id: "g4", name: "Waschmaschine", group: "Eigene Wohnung", target: 50000, saved: 10000 },
+  ];
+  return { opening: 800000, openingMonth: months[0]!, entries, recurring: RECURRING_SEED, positions, snapshots, budget, giroPositionId: "p1", funds, savingsYears, spar: DEFAULT_SPAR, goals };
 }

@@ -1,16 +1,14 @@
 import ExcelJS from "exceljs";
 import JSZip from "jszip";
-import { readFileSync } from "node:fs";
-import { mkdirSync, writeFileSync } from "node:fs";
 import { detectEpoch, parseLedger, parseModern, parseOctober17 } from "./months";
-import { parseOthers } from "./others";
+import { parseOthers, type Mapping } from "./others";
 import { buildReport } from "./report";
 import type { Bundle, Entry, Finding, MonthCheck } from "./types";
 import { cents, formula, monthFromSheet, num, sha, str } from "./xl";
 
 /** Defekte externe Verknüpfungen und verwaiste definierte Namen werden ignoriert, aber gemeldet. */
-async function reportExternalLinks(file: string, findings: Finding[]) {
-  const zip = await JSZip.loadAsync(readFileSync(file));
+async function reportExternalLinks(buf: ArrayBuffer | Uint8Array, findings: Finding[]) {
+  const zip = await JSZip.loadAsync(buf);
   const links = Object.keys(zip.files).filter((n) => /^xl\/externalLinks\/_rels\/.+\.rels$/.test(n));
   for (const n of links) {
     const xml = await zip.files[n]!.async("string");
@@ -23,9 +21,10 @@ async function reportExternalLinks(file: string, findings: Finding[]) {
   if (broken.length) findings.push({ severity: "info", area: "Definierte Namen", message: `${broken.length} verwaiste definierte Namen (z. B. IQ_*, #REF!) ohne Funktion – ignoriert` });
 }
 
-export async function buildBundle(file: string): Promise<Bundle> {
+/** Browser- und Node-tauglich: arbeitet auf dem Dateiinhalt. */
+export async function buildBundleFromBuffer(buf: ArrayBuffer | Uint8Array, mapping?: Mapping): Promise<Bundle> {
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.readFile(file);
+  await wb.xlsx.load(buf as ArrayBuffer);
   const findings: Finding[] = [];
   const dc = wb.getWorksheet("Daten_Cashflow");
   if (!dc) throw new Error("Blatt Daten_Cashflow fehlt");
@@ -87,20 +86,9 @@ export async function buildBundle(file: string): Promise<Bundle> {
   }
 
   if (roundingMonths) findings.push({ severity: "info", area: "Rundung", message: `${roundingMonths} Monate mit Cent-Rundungsausgleich (zusammen ${(roundingTotal / 100).toFixed(2)} €): Excel rechnet mit Brüchen, die App mit ganzen Cent (Entscheidung F12)` });
-  const others = parseOthers(wb, findings);
+  const others = parseOthers(wb, findings, mapping);
   const bundle: Bundle = { generatedAt: new Date().toISOString(), openingBalanceCents: opening, months, entries, findings, ...others(months) };
-  await reportExternalLinks(file, findings);
+  await reportExternalLinks(buf, findings);
   return bundle;
 }
 
-async function main() {
-  const file = process.argv[2] ?? "data/Financial_Masterdata.xlsx";
-  const bundle = await buildBundle(file);
-  mkdirSync("data", { recursive: true });
-  writeFileSync("data/bundle.json", JSON.stringify(bundle, null, 1));
-  writeFileSync("data/import-report.md", buildReport(bundle));
-  const w = bundle.findings.filter((f) => f.severity !== "info").length;
-  console.log(`Monate: ${bundle.months.length}, Buchungen: ${bundle.entries.length}, Befunde: ${bundle.findings.length} (${w} Warnungen/Fehler)`);
-  console.log("Bericht: data/import-report.md");
-}
-if (process.argv[1]?.endsWith("run.ts")) main();
