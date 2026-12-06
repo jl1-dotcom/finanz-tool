@@ -1,0 +1,15 @@
+# Sensible Daten – niemals committen
+data/
+.env*
+exports/
+*.xlsx
+*.csv
+*.json.bak
+docs/analyse.md
+node_modules/
+.next/
+.vercel/
+playwright-report/
+test-results/
+shots/
+*.tsbuildinfo
