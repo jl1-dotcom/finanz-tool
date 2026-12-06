@@ -1,6 +1,9 @@
+"use client";
 import { Dashboard } from "@/components/dashboard";
-import { buildDemo } from "@/lib/demo";
+import { useStore } from "@/lib/store";
+import { stateToRows } from "@/lib/dashboard-data";
 
 export default function Page() {
-  return <Dashboard rows={buildDemo()} demo />;
+  const { state, chain, byMonth } = useStore();
+  return <Dashboard rows={stateToRows(state, chain, byMonth)} demo={state.demo} />;
 }

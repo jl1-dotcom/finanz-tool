@@ -27,6 +27,7 @@ export function bundleToState(b: Bundle, prev: AppState): AppState {
   const giro = positions.find((p) => !p.liability && p.assetClass === "Cash" && /^girokonto/i.test(p.name));
   return {
     ...prev,
+    demo: false,
     opening: b.openingBalanceCents, openingMonth: b.months[0]?.month.slice(0, 7) ?? prev.openingMonth,
     entries,
     recurring: b.recurring.map((r, i) => ({ id: `r${i}`, kind: r.kind, group: r.group, label: r.label, amount: r.amountCents, active: true })),

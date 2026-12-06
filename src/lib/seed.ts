@@ -12,6 +12,8 @@ export type AppState = {
   positions: Position[]; snapshots: Snapshot[]; budget: BudgetLine[];
   giroPositionId: string | null;
   funds: Fund[]; savingsYears: YearRow[]; spar: SparSettings; goals: Goal[];
+  /** true = synthetische Demodaten */
+  demo?: boolean;
 };
 
 function rng(seed: number) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; }; }
@@ -88,5 +90,5 @@ export function seedState(): AppState {
     { id: "g3", name: "Sofa", group: "Eigene Wohnung", target: 150000, saved: 150000 },
     { id: "g4", name: "Waschmaschine", group: "Eigene Wohnung", target: 50000, saved: 10000 },
   ];
-  return { opening: 800000, openingMonth: months[0]!, entries, recurring: RECURRING_SEED, positions, snapshots, budget, giroPositionId: "p1", funds, savingsYears, spar: DEFAULT_SPAR, goals };
+  return { opening: 800000, openingMonth: months[0]!, entries, recurring: RECURRING_SEED, positions, snapshots, budget, giroPositionId: "p1", funds, savingsYears, spar: DEFAULT_SPAR, goals, demo: true };
 }

@@ -17,7 +17,15 @@ function Stat({ label, cents }: { label: string; cents: number }) {
 }
 
 export function Dashboard({ rows, demo }: { rows: MonthRow[]; demo?: boolean }) {
-  const last = rows.at(-1)!, prev = rows.at(-2)!, yearAgo = rows.at(-13)!;
+  if (rows.length < 2) {
+    return (
+      <div className="space-y-5">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Dashboard</h1>
+        <Card><p className="text-sm text-muted">Noch zu wenig Daten für das Dashboard. Erfasse Buchungen im Monat und speichere in „Vermögen“ einen Monatsstand – oder importiere deine Excel-Datei unter „Daten“.</p></Card>
+      </div>
+    );
+  }
+  const last = rows.at(-1)!, prev = rows.at(-2)!, yearAgo = rows.at(-13);
   const n = rows.length;
   const sum = (f: (r: MonthRow) => number) => rows.reduce((s, r) => s + f(r), 0);
   const expSum = sum((r) => r.expenses), plSum = sum((r) => r.profitLoss), salSum = sum((r) => r.salary);
@@ -43,7 +51,7 @@ export function Dashboard({ rows, demo }: { rows: MonthRow[]; demo?: boolean }) 
             <div className="gradient-text mt-1 text-5xl font-semibold tracking-tight sm:text-6xl"><CountUp cents={last.netWorth} /></div>
             <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5">
               <Delta label="zum Vormonat" ratio={growth(last.netWorth, prev.netWorth)} cents={last.netWorth - prev.netWorth} />
-              <Delta label="zum Vorjahr" ratio={growth(last.netWorth, yearAgo.netWorth)} cents={last.netWorth - yearAgo.netWorth} />
+              {yearAgo && <Delta label="zum Vorjahr" ratio={growth(last.netWorth, yearAgo.netWorth)} cents={last.netWorth - yearAgo.netWorth} />}
             </div>
           </div>
         </Card>
@@ -70,9 +78,9 @@ export function Dashboard({ rows, demo }: { rows: MonthRow[]; demo?: boolean }) 
         <CashflowChart rows={rows} />
         <SalaryChart rows={rows} />
       </div>
-      <p className="px-1 text-xs text-faint">
-        <span aria-hidden>▫</span> Werte vor dem Beginn der Vermögenserfassung werden später als „geschätzt“ gekennzeichnet (im Demo: erste 14 Monate).
-      </p>
+      {rows.some((r) => r.estimated) && (
+        <p className="px-1 text-xs text-faint"><span aria-hidden>▫</span> Monate mit rekonstruiertem Vermögen (vor Beginn der Vermögenserfassung) sind als „geschätzt“ markiert: {rows.filter((r) => r.estimated).length} Monate.</p>
+      )}
     </div>
   );
 }

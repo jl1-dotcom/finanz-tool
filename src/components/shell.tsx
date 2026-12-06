@@ -4,7 +4,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { CalendarDays, Eye, EyeOff, Landmark, LayoutDashboard, Moon, PiggyBank, Receipt, Sun, Target, Database } from "lucide-react";
-import { StoreProvider } from "@/lib/store";
+import { StoreProvider, useStore } from "@/lib/store";
+import { AuthGate, useAuth } from "./auth-gate";
 import { PrivacyProvider, usePrivacy } from "./privacy";
 
 const NAV = [
@@ -16,6 +17,19 @@ const NAV = [
   { href: "/ziele", label: "Ziele", icon: Target },
   { href: "/daten", label: "Daten", icon: Database },
 ];
+
+function SyncBadge() {
+  const { sync } = useStore();
+  const { signOut } = useAuth();
+  if (!sync.remote) return null;
+  const label = { saved: "Gespeichert", saving: "Speichert …", error: "Speichern fehlgeschlagen", loading: "Lade …", local: "" }[sync.status];
+  return (
+    <div className="flex items-center gap-2 text-xs text-muted" role="status" aria-live="polite">
+      <span className={sync.status === "error" ? "text-[var(--neg)]" : ""} title={sync.error}>{label}</span>
+      <button className="underline" onClick={signOut}>Abmelden</button>
+    </div>
+  );
+}
 
 function Toggles() {
   const { hidden, toggle } = usePrivacy();
@@ -42,7 +56,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const reduce = useReducedMotion();
   return (
-    <PrivacyProvider><StoreProvider>
+    <PrivacyProvider><AuthGate><StoreProvider>
       <a href="#main" className="skip">Zum Inhalt springen</a>
       <div className="mx-auto flex max-w-[1400px] gap-6 px-4 pb-28 pt-5 lg:px-8 lg:pb-10">
         <aside className="sticky top-5 hidden h-[calc(100dvh-2.5rem)] w-56 shrink-0 flex-col lg:flex">
@@ -62,13 +76,13 @@ export function Shell({ children }: { children: ReactNode }) {
                 );
               })}
             </nav>
-            <div className="mt-auto px-1"><Toggles /></div>
+            <div className="mt-auto space-y-2 px-1"><SyncBadge /><Toggles /></div>
           </div>
         </aside>
         <div className="min-w-0 flex-1">
           <div className="mb-4 flex items-center justify-between lg:hidden">
             <span className="flex items-center gap-2 font-semibold"><span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent2 text-[#04120c] font-bold">€</span>Finanzen</span>
-            <Toggles />
+            <div className="flex items-center gap-3"><SyncBadge /><Toggles /></div>
           </div>
           <motion.main id="main" key={path} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
             {children}
@@ -85,6 +99,6 @@ export function Shell({ children }: { children: ReactNode }) {
           );
         })}
       </nav>
-    </StoreProvider></PrivacyProvider>
+    </StoreProvider></AuthGate></PrivacyProvider>
   );
 }

@@ -71,6 +71,7 @@ create table positions (
   is_liability boolean not null default false,
   pledged boolean,
   comment text,
+  amount_cents bigint not null default 0,   -- aktueller Stand (Verbindlichkeiten als positiver Betrag)
   sort int not null default 0,
   active boolean not null default true,
   unique (user_id, name)

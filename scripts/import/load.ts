@@ -28,13 +28,13 @@ export async function loadBundle(db: Db, b: Bundle): Promise<{ newEntries: numbe
   const posId = new Map<string, string>();
   let sort = 0;
   for (const p of b.positions) {
-    const r = await q(`insert into positions (name, asset_class, pledged, comment, sort) values ($1,$2,$3,$4,$5)
-                       on conflict (user_id, name) do update set asset_class = excluded.asset_class, comment = excluded.comment returning id`, [p.name, p.assetClass, p.pledged, p.comment, sort++]);
+    const r = await q(`insert into positions (name, asset_class, pledged, comment, amount_cents, sort) values ($1,$2,$3,$4,$5,$6)
+                       on conflict (user_id, name) do update set asset_class = excluded.asset_class, comment = excluded.comment, amount_cents = excluded.amount_cents returning id`, [p.name, p.assetClass, p.pledged, p.comment, p.amountCents, sort++]);
     posId.set(p.name, r.rows[0]!.id as string);
   }
   for (const l of b.liabilities) {
-    const r = await q(`insert into positions (name, asset_class, is_liability, comment, sort) values ($1,'Kredite',true,$2,$3)
-                       on conflict (user_id, name) do update set comment = excluded.comment returning id`, [l.name, l.comment, sort++]);
+    const r = await q(`insert into positions (name, asset_class, is_liability, comment, amount_cents, sort) values ($1,'Kredite',true,$2,$3,$4)
+                       on conflict (user_id, name) do update set comment = excluded.comment, amount_cents = excluded.amount_cents returning id`, [l.name, l.comment, Math.abs(l.amountCents), sort++]);
     posId.set(`L:${l.name}`, r.rows[0]!.id as string);
   }
   const lastMonth = b.months.at(-1)?.month;

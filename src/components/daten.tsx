@@ -17,7 +17,7 @@ function download(name: string, mime: string, content: string) {
 type Summary = { bundle: Bundle; months: number; entries: number; transfers: number; deviating: number; warnings: string[]; info: number };
 
 export function DatenPage() {
-  const { state, replaceAll, reset } = useStore();
+  const { state, replaceAll, reset, sync } = useStore();
   const [sum, setSum] = useState<Summary | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -77,11 +77,11 @@ export function DatenPage() {
           <input ref={fileJ} type="file" accept=".json,application/json" className="sr-only" aria-label="JSON-Export wählen" onChange={(e) => e.target.files?.[0] && onJson(e.target.files[0])} />
           <div className="flex flex-wrap gap-2">
             <button className="btn" onClick={() => fileJ.current?.click()}><Upload className="size-4" aria-hidden />JSON-Export wählen</button>
-            <button className="btn" onClick={() => { if (confirm("Alle lokalen Daten durch Demodaten ersetzen?")) { reset(); setMsg("Auf Demodaten zurückgesetzt."); } }}><RotateCcw className="size-4" aria-hidden />Auf Demodaten zurücksetzen</button>
+            {!sync.remote && <button className="btn" onClick={() => { if (confirm("Alle lokalen Daten durch Demodaten ersetzen?")) { reset(); setMsg("Auf Demodaten zurückgesetzt."); } }}><RotateCcw className="size-4" aria-hidden />Auf Demodaten zurücksetzen</button>}
           </div>
         </Card>
       </div>
-      <p className="px-1 text-xs text-faint">Speicherort: aktuell nur dieser Browser (localStorage). Die Anbindung an die Datenbank (Supabase) folgt nach deiner Freigabe.</p>
+      <p className="px-1 text-xs text-faint">{sync.remote ? "Speicherort: deine Supabase-Datenbank (EU), geschützt durch Anmeldung, 2FA und Row Level Security." : "Speicherort: aktuell nur dieser Browser (localStorage, Demodaten). Mit gesetzten Supabase-Variablen werden stattdessen die Datenbank und die Anmeldung genutzt."}</p>
     </div>
   );
 }
