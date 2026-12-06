@@ -1,3 +1,2 @@
-export default function Page() {
-  return <div className="glass p-8"><h1 className="text-2xl font-semibold">Monat</h1><p className="mt-2 text-muted">Folgt in einer späteren Phase.</p></div>;
-}
+import { MonatPage } from "@/components/monat";
+export default function Page() { return <MonatPage />; }

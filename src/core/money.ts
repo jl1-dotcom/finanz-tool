@@ -19,3 +19,7 @@ export const formatEUR = (c: Cents, opts?: { round?: boolean }) =>
 export const formatPercent = (ratio: number) => pct.format(ratio);
 export const formatSigned = (c: Cents) => (c > 0 ? "+" : "") + formatEUR(c);
 export const formatSignedPercent = (r: number) => (r > 0 ? "+" : "") + formatPercent(r);
+
+const plain = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Betrag für Eingabefelder: "48.500,00" (ohne Währungssymbol, Betrag positiv). */
+export const formatInput = (c: Cents): string => plain.format(Math.abs(c) / 100);

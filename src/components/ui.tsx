@@ -28,11 +28,13 @@ export function CountUp({ cents, round, className = "" }: { cents: Cents; round?
   const reduce = useReducedMotion();
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
-  const [v, setV] = useState(reduce ? cents : 0);
+  const shown = useRef(reduce ? cents : 0);
+  const [v, setV] = useState(shown.current);
   useEffect(() => {
-    if (reduce) { setV(cents); return; }
+    if (reduce) { shown.current = cents; setV(cents); return; }
     if (!inView) return;
-    const c = animate(0, cents, { duration: 1.1, ease: [0.16, 1, 0.3, 1], onUpdate: (x) => setV(Math.round(x)) });
+    // vom zuletzt angezeigten Wert zum neuen Wert (beim ersten Einblenden von 0)
+    const c = animate(shown.current, cents, { duration: 1.1, ease: [0.16, 1, 0.3, 1], onUpdate: (x) => { shown.current = Math.round(x); setV(shown.current); } });
     return () => c.stop();
   }, [cents, inView, reduce]);
   return <span ref={ref} className={`num ${className}`} aria-label={hidden ? "Betrag ausgeblendet" : formatEUR(cents, { round })}>{hidden ? HIDDEN : formatEUR(v, { round })}</span>;

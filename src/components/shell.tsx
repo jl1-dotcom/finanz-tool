@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { CalendarDays, Eye, EyeOff, Landmark, LayoutDashboard, Moon, PiggyBank, Receipt, Sun, Target, Database } from "lucide-react";
+import { StoreProvider } from "@/lib/store";
 import { PrivacyProvider, usePrivacy } from "./privacy";
 
 const NAV = [
@@ -41,7 +42,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const reduce = useReducedMotion();
   return (
-    <PrivacyProvider>
+    <PrivacyProvider><StoreProvider>
       <a href="#main" className="skip">Zum Inhalt springen</a>
       <div className="mx-auto flex max-w-[1400px] gap-6 px-4 pb-28 pt-5 lg:px-8 lg:pb-10">
         <aside className="sticky top-5 hidden h-[calc(100dvh-2.5rem)] w-56 shrink-0 flex-col lg:flex">
@@ -84,6 +85,6 @@ export function Shell({ children }: { children: ReactNode }) {
           );
         })}
       </nav>
-    </PrivacyProvider>
+    </StoreProvider></PrivacyProvider>
   );
 }
