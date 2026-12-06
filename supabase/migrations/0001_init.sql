@@ -73,9 +73,8 @@ create table positions (
   comment text,
   amount_cents bigint not null default 0,   -- aktueller Stand (Verbindlichkeiten als positiver Betrag)
   sort int not null default 0,
-  active boolean not null default true,
-  unique (user_id, name)
-);
+  active boolean not null default true
+);  -- Namen dürfen doppelt vorkommen (z. B. mehrere Kreditkarten)
 
 create table snapshots (
   id uuid primary key default gen_random_uuid(),

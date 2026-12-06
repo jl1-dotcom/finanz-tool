@@ -39,6 +39,7 @@ beforeAll(async () => {
   pg = new PGlite();
   await pg.exec(AUTH_STUB);
   await pg.exec(readFileSync("supabase/migrations/0001_init.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/migrations/0002_positions_names.sql", "utf8"));
 });
 
 describe("Schema, RLS und Import-Lader (synthetisch)", () => {
@@ -85,5 +86,12 @@ describe("Schema, RLS und Import-Lader (synthetisch)", () => {
     const r = await pg.query<{ relname: string }>(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity`);
     expect(r.rows).toEqual([]);
+  });
+
+  it("Positionen mit gleichem Namen sind erlaubt (z. B. mehrere Kreditkarten)", async () => {
+    await as(A);
+    for (let k = 0; k < 3; k++) await db.query(`insert into positions (name, asset_class, is_liability, amount_cents, sort) values ('Kreditkarte','Kredite',true,100,$1)`, [k]);
+    const r = await db.query(`select count(*)::int as n from positions where name = 'Kreditkarte'`);
+    expect(r.rows[0]!.n).toBe(3);
   });
 });

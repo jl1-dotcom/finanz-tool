@@ -27,16 +27,17 @@ export async function loadBundle(db: Db, b: Bundle): Promise<{ newEntries: numbe
 
   const posId = new Map<string, string>();
   let sort = 0;
-  for (const p of b.positions) {
-    const r = await q(`insert into positions (name, asset_class, pledged, comment, amount_cents, sort) values ($1,$2,$3,$4,$5,$6)
-                       on conflict (user_id, name) do update set asset_class = excluded.asset_class, comment = excluded.comment, amount_cents = excluded.amount_cents returning id`, [p.name, p.assetClass, p.pledged, p.comment, p.amountCents, sort++]);
-    posId.set(p.name, r.rows[0]!.id as string);
-  }
-  for (const l of b.liabilities) {
-    const r = await q(`insert into positions (name, asset_class, is_liability, comment, amount_cents, sort) values ($1,'Kredite',true,$2,$3,$4)
-                       on conflict (user_id, name) do update set comment = excluded.comment, amount_cents = excluded.amount_cents returning id`, [l.name, l.comment, Math.abs(l.amountCents), sort++]);
-    posId.set(`L:${l.name}`, r.rows[0]!.id as string);
-  }
+  const upsertPos = async (name: string, cls: string, liability: boolean, pledged: boolean | null, comment: string | null, amount: number, order: number) => {
+    const ex = await q(`select id from positions where name = $1 and is_liability = $2 and sort = $3`, [name, liability, order]);
+    if (ex.rows.length) {
+      await q(`update positions set asset_class = $2, comment = $3, amount_cents = $4 where id = $1`, [ex.rows[0]!.id, cls, comment, amount]);
+      return ex.rows[0]!.id as string;
+    }
+    const r = await q(`insert into positions (name, asset_class, is_liability, pledged, comment, amount_cents, sort) values ($1,$2,$3,$4,$5,$6,$7) returning id`, [name, cls, liability, pledged, comment, amount, order]);
+    return r.rows[0]!.id as string;
+  };
+  for (const p of b.positions) posId.set(p.name, await upsertPos(p.name, p.assetClass, false, p.pledged ?? null, p.comment ?? null, p.amountCents, sort++));
+  for (const l of b.liabilities) posId.set(`L:${l.name}:${sort}`, await upsertPos(l.name, "Kredite", true, null, l.comment ?? null, Math.abs(l.amountCents), sort++));
   const lastMonth = b.months.at(-1)?.month;
   for (const p of b.positions) if (lastMonth)
     await q(`insert into snapshots (month, kind, asset_class, position_id, amount_cents, import_key) values ($1,'position',$2,$3,$4,$5) on conflict (user_id, import_key) do nothing`,
